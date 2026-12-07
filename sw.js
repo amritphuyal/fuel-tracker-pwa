@@ -1,7 +1,7 @@
 // ponytail: network-first, so a new deploy shows up on next online launch with no version bumps.
 // Weak signal at the pump: give the network 3s, then serve the cached copy.
-const CACHE = 'fuel-v2';
-const SHELL = ['./', './index.html', './style.css', './tokens.css', './base.css', './fonts/martian-mono.woff2', './app.js', './calc.js', './chart.js',
+const CACHE = 'fuel-v3';
+const SHELL = ['./', './index.html', './style.css', './tokens.css', './base.css', './fonts/sofia-sans-extra-condensed.woff2', './fonts/barlow-400.woff2', './fonts/barlow-500.woff2', './app.js', './calc.js', './chart.js',
   './manifest.webmanifest', './icons/icon-180.png'];
 
 self.addEventListener('install', e => {

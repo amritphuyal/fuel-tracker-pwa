@@ -34,11 +34,8 @@ export function barChart(items, fmt) {
   const slot = PW / n, bw = Math.min(slot - 2, 36);
   const bars = items.map((d, i) => {
     const h = (d.value / hi) * PH, x = L + i * slot + (slot - bw) / 2, y = BASE - h;
-    const r = Math.min(4, bw / 2, h);
-    // rounded data-end on top, square on the baseline
-    const path = h > 0
-      ? `<path class="bar" d="M${x},${BASE}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${BASE}Z"/>`
-      : '';
+    // square data-ends: the theme keeps radius 0 everywhere
+    const path = h > 0 ? `<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${h}"/>` : '';
     return path + hit(L + i * slot, slot, `${d.label}: ${fmt(d.value)}`);
   });
   return svg(

@@ -6,16 +6,17 @@
   <title>Fuel Tracker</title>
   <meta name="description" content="Offline fuel log: odometer, litres and NPR per litre, with mileage and next fill-up.">
   <meta name="apple-mobile-web-app-title" content="Fuel">
-  <meta name="theme-color" content="#040805">
+  <meta name="theme-color" content="#090604">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="preload" href="./fonts/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <header class="topbar">
     <select id="vehicle" aria-label="Vehicle"></select>
-    <button id="add-vehicle" type="button" aria-label="Add vehicle">+</button>
-    <button id="rename-vehicle" type="button" aria-label="Rename vehicle">✎</button>
+    <button id="add-vehicle" type="button" aria-label="Add a vehicle">New</button>
+    <button id="rename-vehicle" type="button" aria-label="Rename this vehicle">Rename</button>
   </header>
 
   <main>
@@ -25,11 +26,11 @@
 
     <section id="add" hidden>
       <h1>Add fill</h1>
-      <form id="form" novalidate>
+      <form id="form" class="well grained" novalidate>
         <label>Date <input type="date" name="date" required></label>
-        <label>Odometer (km) <input type="number" name="odo" inputmode="decimal" step="any" min="0"></label>
-        <label>Fuel (litres) <input type="number" name="litres" inputmode="decimal" step="any" min="0"></label>
-        <label>Price per litre (NPR) <input type="number" name="price" inputmode="decimal" step="any" min="0"></label>
+        <label>Odometer, km <input type="number" name="odo" inputmode="decimal" step="any" min="0"></label>
+        <label>Fuel, litres <input type="number" name="litres" inputmode="decimal" step="any" min="0"></label>
+        <label>Price per litre, NPR <input type="number" name="price" inputmode="decimal" step="any" min="0"></label>
         <label class="check"><input type="checkbox" name="full" checked> Full tank</label>
         <p id="total" class="muted"></p>
         <p id="err" role="alert"></p>
@@ -38,10 +39,10 @@
     </section>
 
     <section id="hist" hidden>
-      <h1>History</h1>
-      <ul id="list"></ul>
+      <h1>Log</h1>
+      <table id="list"></table>
       <h2>Backup</h2>
-      <p class="muted">Data lives only on this device. Export now and then.</p>
+      <p class="muted">Your data lives only on this phone. Export a copy now and then.</p>
       <div class="row">
         <button id="export" type="button">Export</button>
         <label class="button">Import <input id="import" type="file" accept=".json,application/json" hidden></label>
@@ -49,10 +50,10 @@
     </section>
   </main>
 
-  <nav class="tabs">
-    <button data-tab="dash" aria-current="page">Dashboard</button>
-    <button data-tab="add">＋ Add</button>
-    <button data-tab="hist">History</button>
+  <nav class="tabs" aria-label="Screens">
+    <button data-tab="dash" aria-current="page">Dash</button>
+    <button data-tab="add">Add</button>
+    <button data-tab="hist">Log</button>
   </nav>
 
   <script type="module" src="./app.js"></script>
