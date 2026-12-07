@@ -1,1 +1,26 @@
-/* Release fun styles. Tokens come from tokens.css via style.css. */
+/* Release 2 (fun) styles: Darkroom amber. Tokens come from tokens.css via style.css.
+   Amber only on controls, lit cells and .flag. No transition: all. */
+
+#dash-fun > * { margin-top: var(--space-xl); }
+#dash-fun h2 { margin-top: 0; }
+
+/* comparisons: two hairline figures under hairline rules */
+.fun-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-block: var(--rule-hair) solid var(--color-rule); }
+.fun-figs > div { padding: var(--space-md) var(--space-xs); min-width: 0; }
+.fun-figs > div + div { border-left: var(--rule-hair) solid var(--color-rule); padding-left: var(--space-sm); }
+.fun-figs .figure { display: block; font-size: var(--text-3xl); overflow-wrap: anywhere; }
+.fun-figs .c { display: block; margin-top: var(--space-2xs); color: var(--color-muted); font-size: var(--text-xs); }
+
+/* records and badges reuse .sheet; earned rows read in ink, locked rows recede */
+.badges .muted { margin-bottom: var(--space-sm); }
+.sheet .earned dt { color: var(--color-ink); }
+.sheet .earned dd { color: var(--color-ink); }
+.sheet .locked dt, .sheet .locked dd { color: var(--color-muted); }
+.unlocked { margin-bottom: var(--space-sm); }
+.unlocked .flag { display: inline-block; font-size: var(--text-sm); }
+
+.yir-entry { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
+.yir-entry p { color: var(--color-ink-2); }
+
+/* grade in the log */
+.slot-fun:not(:empty) { display: inline-block; margin-left: var(--space-xs); padding-left: var(--space-xs); border-left: var(--rule-hair) solid var(--color-rule); color: var(--color-ink-2); }
