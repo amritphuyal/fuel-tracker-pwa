@@ -95,5 +95,68 @@ $('#dash-fun')?.addEventListener('click', e => {
   const b = e.target.closest('.open-yir');
   if (b) { opener = b; openYearReview(b.dataset.year); }
 });
-// slides arrive in the next commit
-export function openYearReview(year) {}
+
+const slide = (figure, comment) => `<section class="slide">${figure}<p class="comment">${comment}</p></section>`;
+const text = (v, cls = '') => `<span class="figure${cls}">${v}</span>`;
+
+export function openYearReview(year) {
+  if (document.querySelector('.yir')) return;
+  const y = yearReview(getData().fills.filter(f => f.vehicleId === getData().current), year);
+  const slides = y ? [
+    slide(num(y.distance), `km driven in ${year}`),
+    slide(num(y.spent, 'int', 'NPR '), `spent on fuel across ${plural(y.count, 'fill')}`),
+    slide(num(Math.round(y.litres * 10) / 10, '1dp'), 'litres in the tank'),
+    slide(text(monthYear(y.bestMonth.month)), `your biggest month, ${npr(y.bestMonth.spent)} spent`),
+    slide(y.bestKmpl == null ? text(NONE) : num(y.bestKmpl, '1dp'), y.bestKmpl == null ? 'needs two full tanks in a row' : 'km/L on your best tank'),
+    slide(num(y.badges.length), y.badges.length ? `badges earned: ${y.badges.map(b => labelOf(b.id)).join(', ')}` : `no new badges in ${year}`),
+  ] : [slide(text(`No fills in ${year}`, ' empty'), 'Add a fill and it will show up here')];
+  const n = slides.length;
+  const dlg = document.createElement('div');
+  dlg.className = 'yir';
+  dlg.setAttribute('role', 'dialog');
+  dlg.setAttribute('aria-modal', 'true');
+  dlg.setAttribute('aria-label', `${year} in review`);
+  dlg.innerHTML = `
+    <button type="button" class="yir-close">Close</button>
+    <div class="track" tabindex="0" aria-label="Slides, swipe sideways">${slides.join('')}</div>
+    <div class="yir-foot"><span class="yir-count" aria-live="polite">1 / ${n}</span>
+      <span class="pips" aria-hidden="true">${slides.map(() => '<i></i>').join('')}</span></div>`;
+  const track = dlg.querySelector('.track'), pips = [...dlg.querySelectorAll('.pips i')];
+  const count = dlg.querySelector('.yir-count'), seen = new Set();
+  const inerted = [...document.body.children].filter(el => !el.inert);
+  inerted.forEach(el => { el.inert = true; });
+  document.body.append(dlg);
+
+  const at = i => {
+    count.textContent = `${i + 1} / ${n}`;
+    pips.forEach((p, k) => p.classList.toggle('on', k <= i));
+  };
+  at(0);
+  const io = new IntersectionObserver(entries => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      const el = en.target, i = [...track.children].indexOf(el);
+      at(i);
+      if (!seen.has(el)) { seen.add(el); countUp(el); }
+    }
+  }, { root: track, threshold: 0.6 });
+  [...track.children].forEach(el => io.observe(el));
+
+  const close = () => {
+    io.disconnect();
+    dlg.remove();
+    document.removeEventListener('keydown', onKey);
+    inerted.forEach(el => { el.inert = false; });
+    (opener?.isConnected ? opener : $('#dash-fun .open-yir'))?.focus();
+  };
+  const onKey = e => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      track.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * track.clientWidth, behavior: reduced() ? 'auto' : 'smooth' });
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  dlg.querySelector('.yir-close').addEventListener('click', close);
+  dlg.querySelector('.yir-close').focus();
+}
