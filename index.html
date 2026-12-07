@@ -29,16 +29,18 @@
     </section>
 
     <section id="add" hidden>
-      <h1>Add fill</h1>
+      <h1 id="form-title">Add fill</h1>
       <form id="form" class="well grained" novalidate>
         <label>Date <input type="date" name="date" required></label>
         <label>Odometer, km <input type="number" name="odo" inputmode="decimal" step="any" min="0"></label>
         <label>Fuel, litres <input type="number" name="litres" inputmode="decimal" step="any" min="0"></label>
         <label>Price per litre, NPR <input type="number" name="price" inputmode="decimal" step="any" min="0"></label>
+        <label>Note <input name="note" maxlength="80" autocomplete="off"></label>
         <label class="check"><input type="checkbox" name="full" checked> Full tank</label>
         <p id="total" class="muted"></p>
         <p id="err" role="alert"></p>
         <button class="primary">Save fill</button>
+        <button type="button" id="cancel-edit" hidden>Cancel</button>
       </form>
     </section>
 

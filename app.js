@@ -160,18 +160,25 @@ function renderHistory(fills) {
       <td class="num">${km(f.odo)}</td>
       <td class="num">${f.litres.toFixed(2)}</td>
       <td class="num">${km(cost(f))}</td>
-      <td rowspan="2"><button class="del" data-id="${esc(f.id)}" aria-label="Delete fill on ${esc(dayMonth(f.date))}">Delete</button></td>
+      <td rowspan="2" class="acts"><button class="edit" data-id="${esc(f.id)}" aria-label="Edit fill on ${esc(dayMonth(f.date))}">Edit</button><button class="del" data-id="${esc(f.id)}" aria-label="Delete fill on ${esc(dayMonth(f.date))}">Delete</button></td>
     </tr>
     <tr class="sub" data-id="${esc(f.id)}">
-      <td colspan="4">${npr(f.price, 2)} per litre${f.full ? '' : ', partial fill'} <span class="slot-fun"></span></td>
+      <td colspan="4">${npr(f.price, 2)} per litre${f.full ? '' : ', partial fill'}${f.note ? `, ${esc(f.note)}` : ''} <span class="slot-fun"></span></td>
     </tr>`).join('') : '<tr class="empty"><td colspan="5">No fills yet. Add one from the pump.</td></tr>';
   $('#list').innerHTML = head + `<tbody>${body}</tbody>`;
 }
 
 // --- form ---
 const form = $('#form');
+let editingId = null;
+function setEditing(id) {
+  editingId = id;
+  $('#form-title').textContent = id ? 'Edit fill' : 'Add fill';
+  $('#cancel-edit').hidden = !id;
+}
 function resetForm() {
   const last = mine().at(-1);
+  setEditing(null);
   form.reset();
   form.date.value = today();
   form.price.value = last?.price ?? '';
@@ -186,20 +193,33 @@ function updateTotal() {
 form.addEventListener('input', updateTotal);
 form.addEventListener('submit', e => {
   e.preventDefault();
+  const old = editingId && data.fills.find(f => f.id === editingId);
   const fill = {
-    id: uid(), vehicleId: data.current, date: form.date.value || today(),
+    id: old ? old.id : uid(), vehicleId: old ? old.vehicleId : data.current, date: form.date.value || today(),
     odo: +form.odo.value, litres: +form.litres.value, price: +form.price.value, full: form.full.checked,
   };
-  const err = validateFill(fill, mine());
+  const note = form.note.value.trim();
+  if (note) fill.note = note;
+  const err = validateFill(fill, mine().filter(f => f.id !== editingId));
   if (err) { $('#err').textContent = err; return; }
-  data.fills.push(fill);
-  celebrate(form.querySelector('.primary'));
+  if (old) data.fills[data.fills.indexOf(old)] = fill;
+  else { data.fills.push(fill); celebrate(form.querySelector('.primary')); }
   revealNext = true;
   save(); render(); show('dash');
 });
+$('#cancel-edit').addEventListener('click', resetForm);
 
 // --- history delete ---
 $('#list').addEventListener('click', e => {
+  const editId = e.target.closest('.edit')?.dataset.id;
+  const f = editId && data.fills.find(f => f.id === editId);
+  if (f) {
+    show('add'); // resets the form, so fill it afterwards
+    form.date.value = f.date; form.odo.value = f.odo; form.litres.value = f.litres;
+    form.price.value = f.price; form.full.checked = f.full !== false; form.note.value = f.note ?? '';
+    setEditing(f.id); updateTotal();
+    return;
+  }
   const id = e.target.closest('.del')?.dataset.id;
   if (!id || !confirm('Delete this fill?')) return;
   data.fills = data.fills.filter(f => f.id !== id);

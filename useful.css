@@ -27,3 +27,10 @@
 #reminder-list .rm { color: var(--color-muted); }
 #reminder-list .rm:hover { color: var(--color-ink); }
 #reminder-err:not(:empty) { margin-bottom: var(--space-sm); background: var(--color-accent); color: var(--color-accent-ink); padding: var(--space-2xs) var(--space-xs); }
+
+/* history: edit beside delete */
+#list .acts { white-space: nowrap; }
+#list .edit { min-height: 44px; min-width: 44px; padding: 0 var(--space-xs); border-color: transparent; color: var(--color-ink-2); font-size: var(--text-sm); }
+#list .edit:hover { color: var(--color-ink); background: transparent; border-color: var(--color-rule); }
+#cancel-edit { margin-top: var(--space-sm); border-color: var(--color-rule); }
+#cancel-edit[hidden] { display: none; }
