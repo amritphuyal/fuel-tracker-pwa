@@ -97,7 +97,7 @@ test('isoDate gives local YYYY-MM-DD', () => {
 test('readout counts down to next fill', () => {
   const r = readout(F, '2026-01-31');
   assert.equal(r.figure, '7'); assert.equal(r.note, 'days to next fill'); assert.equal(r.overdue, false);
-  near(r.fraction, 2 / 9.333);
+  near(r.fraction, 2 / 9); // 2 days in, 7 to go
 });
 test('readout on the day and overdue', () => {
   assert.equal(readout(F, '2026-02-07').figure, '0');
@@ -120,4 +120,12 @@ test('parseBackup passes settings and badges through', () => {
   const old = parseBackup(JSON.stringify({ vehicles: v, fills: F }));
   assert.deepEqual([old.settings, old.badges], [{}, {}]);
   assert.deepEqual(parseBackup(JSON.stringify({ vehicles: v, fills: F, settings: [1] })).settings, {});
+});
+test('readout says day for one', () => {
+  assert.equal(readout(F, '2026-02-06').note, 'day to next fill');
+  assert.equal(readout(F, '2026-02-08').note, 'day overdue');
+});
+test('readout tank is full on the predicted day', () => {
+  assert.equal(readout(F, '2026-02-07').fraction, 1);
+  assert.equal(tankBar(readout(F, '2026-02-07').fraction), '[' + '|'.repeat(16) + ']');
 });

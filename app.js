@@ -91,13 +91,14 @@ const NONE = '--';
 const or = (v, f) => (v == null ? NONE : f(v));
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const row = (label, value, sub = '') => `<div><dt>${label}</dt><dd>${value}${sub && `<small>${sub}</small>`}</dd></div>`;
+const lastTip = svg => [...svg.matchAll(/data-tip="([^"]*)"/g)].at(-1)?.[1] ?? '';
+// at rest the tip line shows the latest point; tapping the chart swaps in another
 const chartBlock = (title, svg, empty) =>
-  `<section class="chart"><h3>${title}</h3>${svg || `<p class="muted">${empty}</p>`}${svg ? '<p class="tip muted">Tap the chart for values</p>' : ''}</section>`;
+  `<section class="chart"><h3>${title}</h3>${svg || `<p class="muted">${empty}</p>`}${svg ? `<p class="tip muted">${lastTip(svg)}</p>` : ''}</section>`;
 
 function renderDashboard(fills) {
   const t = today(), s = stats(fills, t), nf = nextFill(fills, t), seg = economy(fills), r = readout(fills, t);
   const cells = [...tankBar(r.fraction).slice(1, -1)].map((c, i) => `<i${c === '|' ? ` class="on" style="--i:${i}"` : ''}></i>`).join('');
-  const note = r.overdue ? `<span class="flag">${r.note}</span>` : r.note;
   const when = nf ? `<p class="when">Around ${dayMonth(nf.date)} at ${km(nf.odo)} km, about ${nf.litres.toFixed(1)} L for ${npr(nf.cost)}</p>` : '';
   let change = '';
   if (s.prevPrice != null && s.lastPrice !== s.prevPrice) {
@@ -105,12 +106,13 @@ function renderDashboard(fills) {
     change = diff > 0 ? `<span class="flag">+${diff.toFixed(2)}</span> since the last fill` : `-${(-diff).toFixed(2)} since the last fill`;
   }
   const months = monthly(fills).slice(-12);
+  const crossYear = months.length > 1 && months[0].month.slice(0, 4) !== months.at(-1).month.slice(0, 4);
   const dialSvg = dial(s.lastKmpl, s.avgKmpl);
   $('#dash-body').innerHTML = `
     <h1 class="visually-hidden">Dashboard</h1>
-    <section class="signature" aria-label="Next fill-up">
+    <section class="signature${r.overdue ? ' late' : ''}" aria-label="Next fill-up">
       ${/\d/.test(r.figure) ? num(Math.abs(+r.figure), 'int', r.overdue ? '+' : '') : `<span class="figure">${r.figure}</span>`}
-      <p class="note">${note}</p>
+      <p class="note">${r.note}</p>
       ${when}
       <div class="tank" role="img" aria-label="${Math.round(r.fraction * 100)}% of the usual gap between fills used">${cells}</div>
     </section>
@@ -129,9 +131,9 @@ function renderDashboard(fills) {
       ${row('Average gap', or(s.avgDays, v => plural(Math.round(v), 'day')), or(s.avgKm, v => `${km(v)} km`))}
       ${row('Last price', or(s.lastPrice, v => `${npr(v, 2)}/L`), change)}
     </dl>
-    ${chartBlock('Mileage, km/L', lineChart(seg.map(x => x.kmpl), v => v.toFixed(1), seg.map(x => dayMonth(x.date))), 'Needs 2 full-tank fills')}
-    ${chartBlock('Monthly spend', barChart(months.map(m => ({ label: utc(m.month + '-01', { month: 'short', year: '2-digit' }), value: m.spent })), v => npr(v)), 'No fills yet')}
-    ${chartBlock('Price per litre', lineChart(fills.map(f => f.price), v => v.toFixed(2), fills.map(f => dayMonth(f.date))), 'Needs 2 fills')}`;
+    ${chartBlock('Mileage', lineChart(seg.map(x => x.kmpl), v => v.toFixed(1), seg.map(x => dayMonth(x.date)), { title: 'Mileage', unit: 'km/L' }), 'Needs 2 full-tank fills')}
+    ${chartBlock('Monthly spend', barChart(months.map(m => ({ label: utc(m.month + '-01', crossYear ? { month: 'short', year: 'numeric' } : { month: 'short' }), value: m.spent })), v => npr(v), { title: 'Monthly spend' }), 'No fills yet')}
+    ${chartBlock('Price per litre', lineChart(fills.map(f => f.price), v => v.toFixed(2), fills.map(f => dayMonth(f.date)), { title: 'Price per litre', unit: 'NPR/L' }), 'Needs 2 fills')}`;
   const body = $('#dash-body');
   if (revealNext) {
     [...body.children].forEach((el, i) => el.style.setProperty('--i', i));
@@ -160,7 +162,7 @@ function renderHistory(fills) {
       <td class="num">${km(cost(f))}</td>
       <td rowspan="2"><button class="del" data-id="${esc(f.id)}" aria-label="Delete fill on ${esc(dayMonth(f.date))}">Delete</button></td>
     </tr>
-    <tr class="sub">
+    <tr class="sub" data-id="${esc(f.id)}">
       <td colspan="4">${npr(f.price, 2)} per litre${f.full ? '' : ', partial fill'} <span class="slot-fun"></span></td>
     </tr>`).join('') : '<tr class="empty"><td colspan="5">No fills yet. Add one from the pump.</td></tr>';
   $('#list').innerHTML = head + `<tbody>${body}</tbody>`;
@@ -179,7 +181,7 @@ function resetForm() {
 }
 function updateTotal() {
   const t = +form.litres.value * +form.price.value;
-  $('#total').textContent = t > 0 ? `Total ${npr(t)}` : '';
+  $('#total').innerHTML = t > 0 ? `<span>Total</span><span class="cap">${npr(t)}</span>` : '';
 }
 form.addEventListener('input', updateTotal);
 form.addEventListener('submit', e => {

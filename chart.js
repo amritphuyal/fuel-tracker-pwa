@@ -3,12 +3,12 @@
 const W = 320, H = 140, L = 60, R = 10, T = 12, B = 22;
 const PW = W - L - R, PH = H - T - B, BASE = T + PH;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const svg = inner => `<svg viewBox="0 0 ${W} ${H}" role="img">${inner}</svg>`;
+const svg = (inner, label) => `<svg viewBox="0 0 ${W} ${H}" role="img"${label ? ` aria-label="${esc(label)}"` : ''}>${inner}</svg>`;
 const text = (x, y, s, anchor = 'start') => `<text class="ax" x="${x}" y="${y}" text-anchor="${anchor}">${esc(s)}</text>`;
 const grid = (y, label) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/>${text(L - 6, y + 3, label, 'end')}`;
 const hit = (x, w, tip) => `<rect class="hit" x="${x}" y="${T}" width="${w}" height="${PH}" data-tip="${esc(tip)}"/>`;
 
-export function lineChart(values, fmt, labels = values.map((_, i) => `#${i + 1}`)) {
+export function lineChart(values, fmt, labels = values.map((_, i) => `#${i + 1}`), { title = '', unit = '' } = {}) {
   const n = values.length;
   if (n < 2) return '';
   let lo = Math.min(...values), hi = Math.max(...values);
@@ -19,17 +19,18 @@ export function lineChart(values, fmt, labels = values.map((_, i) => `#${i + 1}`
   const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const lx = x(n - 1), ly = y(values[n - 1]);
   return svg(
-    grid(T, fmt(hi)) + grid(BASE, fmt(lo)) +
+    grid(T, unit ? `${fmt(hi)} ${unit}` : fmt(hi)) + grid(BASE, fmt(lo)) +
     `<polyline class="line" points="${pts}"/>` +
     `<circle class="dot" cx="${lx}" cy="${ly}" r="4"/>` +
     // a ground-coloured cover that scales away to the right: the line draws in with transform only
     `<rect class="wipe" x="${L - 2}" y="${T - 6}" width="${PW + 12}" height="${PH + 8}"/>` +
     text(L, H - 6, labels[0]) + text(W - R, H - 6, labels[n - 1], 'end') +
-    values.map((v, i) => hit(x(i) - step / 2, step, `${labels[i]}: ${fmt(v)}`)).join('')
+    values.map((v, i) => hit(x(i) - step / 2, step, `${labels[i]}: ${fmt(v)}`)).join(''),
+    title && `${title}, ${fmt(values[0])} on ${labels[0]} to ${fmt(values[n - 1])} on ${labels[n - 1]}, high ${fmt(Math.max(...values))}`
   );
 }
 
-export function barChart(items, fmt) {
+export function barChart(items, fmt, { title = '' } = {}) {
   const n = items.length;
   if (!n) return '';
   const hi = Math.max(...items.map(d => d.value)) || 1;
@@ -43,7 +44,8 @@ export function barChart(items, fmt) {
   return svg(
     grid(T, fmt(hi)) + grid(BASE, fmt(0)) +
     text(L, H - 6, items[0].label) + (n > 1 ? text(W - R, H - 6, items[n - 1].label, 'end') : '') +
-    bars.join('')
+    bars.join(''),
+    title && `${title}, ${items.map(d => `${d.label} ${fmt(d.value)}`).join(', ')}`
   );
 }
 

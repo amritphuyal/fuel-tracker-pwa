@@ -29,3 +29,10 @@ test('dial needle maps value against average', () => {
   assert.equal(angle(dial(10, 60)), -120);
   assert.equal(dial(null, 60), '');
 });
+test('charts carry an accessible summary', () => {
+  assert.match(lineChart([50, 60], fmt, ['1 Jan', '9 Jan'], { title: 'Mileage' }), /aria-label="Mileage, 50.0 on 1 Jan to 60.0 on 9 Jan, high 60.0"/);
+  assert.match(barChart([{ label: 'Jan', value: 2769 }], fmt, { title: 'Monthly spend' }), /aria-label="Monthly spend, Jan 2769.0"/);
+});
+test('line chart top label carries the unit', () => {
+  assert.match(lineChart([50, 60], fmt, ['a', 'b'], { unit: 'km/L' }), />60.0 km\/L</);
+});

@@ -117,10 +117,12 @@ const clamp01 = x => (x > 1 ? 1 : x > 0 ? x : 0); // NaN → 0
 export function readout(fills, today) {
   const nf = nextFill(fills, today);
   if (!nf) return { figure: '--', note: 'add 2 fills to predict', fraction: 0, overdue: false };
-  const d = nf.daysLeft, s = stats(fills, today), last = sortFills(fills).at(-1);
-  if (d < 0) return { figure: `+${-d}`, note: 'days overdue', fraction: 1, overdue: true };
-  const fraction = s.avgDays > 0 ? clamp01(days(last.date, today) / s.avgDays) : 1;
-  return { figure: String(d), note: d === 0 ? 'fill today' : 'days to next fill', fraction, overdue: false };
+  const d = nf.daysLeft, last = sortFills(fills).at(-1);
+  const unit = Math.abs(d) === 1 ? 'day' : 'days';
+  if (d < 0) return { figure: `+${-d}`, note: `${unit} overdue`, fraction: 1, overdue: true };
+  // share of the predicted gap used; exactly 1 on the predicted day
+  const elapsed = days(last.date, today), fraction = elapsed + d > 0 ? clamp01(elapsed / (elapsed + d)) : 1;
+  return { figure: String(d), note: d === 0 ? 'fill today' : `${unit} to next fill`, fraction, overdue: false };
 }
 
 export function tankBar(fraction, width = 16) {
