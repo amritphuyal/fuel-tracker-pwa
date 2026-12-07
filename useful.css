@@ -1,1 +1,36 @@
-/* Release useful styles. Tokens come from tokens.css via style.css. */
+/* Release 3 (Useful) styles. Tokens come from tokens.css via style.css. Amber only on a lit cell, a control or .flag. */
+
+/* dashboard blocks */
+.useful { margin-bottom: var(--space-xl); border-top: var(--rule-hair) solid var(--color-rule); padding-top: var(--space-md); }
+.useful .amount { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-xs); }
+.useful .figure { font-size: var(--text-3xl); }
+.useful .of { color: var(--color-muted); font-size: var(--text-md); }
+.useful .note { margin-top: var(--space-xs); color: var(--color-ink-2); font-size: var(--text-md); }
+.useful .sheet dd .flag { font-size: var(--text-lg); }
+.reminders .sheet div { align-items: center; }
+.reminders .sheet dt { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--color-ink); font-size: var(--text-md); }
+.reminders .sheet dd { flex: none; }
+
+/* setup */
+#setup .group { margin-bottom: var(--space-xl); }
+#setup .group h2 { margin-top: 0; }
+#setup label { display: block; margin-bottom: var(--space-sm); color: var(--color-muted); font-size: var(--text-sm); }
+#setup label.button { display: inline-flex; margin-bottom: 0; color: var(--color-ink); font-size: var(--text-lg); }
+#setup input:not([type=checkbox]):not([type=file]) { display: block; width: 100%; margin-top: var(--space-2xs); }
+#setup .group > .muted { margin-top: var(--space-xs); }
+#reminder-list { margin-bottom: var(--space-md); }
+#reminder-list .muted { padding: var(--space-sm) 0; border-block: var(--rule-hair) solid var(--color-rule); }
+#reminder-list dt { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--color-ink); font-size: var(--text-md); }
+#reminder-list div { align-items: center; }
+#reminder-list dd { flex: none; font-size: var(--text-lg); }
+#reminder-list .rm, .reminders .done { min-width: 44px; min-height: 44px; font-size: var(--text-md); border-color: var(--color-rule); }
+#reminder-list .rm { color: var(--color-muted); }
+#reminder-list .rm:hover { color: var(--color-ink); }
+#reminder-err:not(:empty) { margin-bottom: var(--space-sm); background: var(--color-accent); color: var(--color-accent-ink); padding: var(--space-2xs) var(--space-xs); }
+
+/* history: edit beside delete */
+#list .acts { white-space: nowrap; }
+#list .edit { min-height: 44px; min-width: 44px; padding: 0 var(--space-xs); border-color: transparent; color: var(--color-ink-2); font-size: var(--text-sm); }
+#list .edit:hover { color: var(--color-ink); background: transparent; border-color: var(--color-rule); }
+#cancel-edit { margin-top: var(--space-sm); border-color: var(--color-rule); }
+#cancel-edit[hidden] { display: none; }
