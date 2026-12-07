@@ -182,4 +182,5 @@ document.querySelector('.tabs').addEventListener('click', e => {
 });
 
 navigator.storage?.persist?.();
+navigator.serviceWorker?.register('./sw.js');
 render();
