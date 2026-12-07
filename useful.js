@@ -26,3 +26,19 @@ export function priceImpact(fills, today) {
   if (!now.length || !before.length) return null;
   return litres(now) * (avgPrice(now) - avgPrice(before));
 }
+
+// Spreadsheet-safe field: a leading formula character gets a ' so Excel shows text, then RFC 4180 quoting.
+const field = v => {
+  let s = v == null ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+export function toCSV(data) {
+  const name = new Map(data.vehicles.map(v => [v.id, v.name]));
+  const rows = data.fills
+    .map(f => ({ f, v: name.get(f.vehicleId) ?? '' }))
+    .sort((a, b) => a.v.localeCompare(b.v) || a.f.date.localeCompare(b.f.date) || a.f.odo - b.f.odo)
+    .map(({ f, v }) => [v, f.date, f.odo, f.litres, f.price, Math.round(f.litres * f.price * 100) / 100, f.full ? 'yes' : 'no', f.note].map(field).join(','));
+  return ['vehicle,date,odo,litres,price,total,full,note', ...rows].join('\n') + '\n';
+}

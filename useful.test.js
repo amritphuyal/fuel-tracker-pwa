@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { budgetStatus, reminderStatus, priceImpact } from './useful.js';
+import { budgetStatus, reminderStatus, priceImpact, toCSV } from './useful.js';
 
 const F = [
   { id:'a', vehicleId:'v1', date:'2026-01-01', odo:1000, litres:5, price:170, full:true  },
@@ -27,4 +27,14 @@ test('reminderStatus', () => {
 test('priceImpact month over month', () => {
   near(priceImpact(G, '2026-02-15'), 27.75);
   assert.equal(priceImpact(G, '2026-01-31'), null);
+});
+test('toCSV basic', () => {
+  const csv = toCSV({ vehicles:[{ id:'v1', name:'Bike' }], fills:[F[1]] });
+  assert.equal(csv, 'vehicle,date,odo,litres,price,total,full,note\nBike,2026-01-08,1150,2,172,344,no,\n');
+});
+test('toCSV escapes', () => {
+  const csv = toCSV({ vehicles:[{ id:'v1', name:'Bike, red' }], fills:[{ ...F[0], note:'He said "hi"' }, { ...F[2], note:'=cmd' }] });
+  const [, a, b] = csv.trim().split('\n');
+  assert.equal(a, '"Bike, red",2026-01-01,1000,5,170,850,yes,"He said ""hi"""');
+  assert.equal(b, `"Bike, red",2026-01-15,1300,4,175,700,yes,'=cmd`);
 });
