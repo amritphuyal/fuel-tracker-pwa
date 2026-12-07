@@ -1,5 +1,5 @@
 // Release 2 (fun): pure logic. No DOM. Tested by fun.test.js (`npm test`).
-import { economy, monthly, sortFills } from './calc.js';
+import { economy, monthly, sortFills, stats } from './calc.js';
 
 const DAY = 864e5;
 const ms = d => Date.parse(d + 'T00:00:00Z');
@@ -20,4 +20,55 @@ export function records(fills) {
     longestGap: pick(gaps, (x, a) => x.value > a.value),
     biggestMonth: pick(months, (x, a) => x.value > a.value),
   };
+}
+
+// A grade for every full fill that closes a segment: its km/L against the vehicle's overall average.
+export function grades(fills) {
+  const seg = economy(fills), avg = stats(fills, '0000-00-00').avgKmpl;
+  const out = {};
+  for (const x of seg) {
+    const id = fills.find(f => f.full && f.date === x.date && f.odo === x.odo)?.id;
+    const r = x.kmpl / avg;
+    if (id != null) out[id] = r >= 1.1 ? 'A' : r >= 1 ? 'B' : r >= 0.9 ? 'C' : r >= 0.8 ? 'D' : 'F';
+  }
+  return out;
+}
+
+export const BADGES = [
+  { id: 'first-fill', label: 'First fill' },
+  { id: 'first-mileage', label: 'First mileage' },
+  { id: 'km-1000', label: '1,000 km club' },
+  { id: 'km-5000', label: '5,000 km club' },
+  { id: 'km-10000', label: '10,000 km club' },
+  { id: 'best-mileage', label: 'New best mileage' },
+  { id: 'fills-10', label: '10 fills' },
+  { id: 'fills-50', label: '50 fills' },
+  { id: 'streak-3', label: 'Three full in a row' },
+];
+
+export function earnedBadges(fills) {
+  const s = sortFills(fills), seg = economy(s), when = {};
+  if (s.length) when['first-fill'] = s[0].date;
+  if (seg.length) when['first-mileage'] = seg[0].date;
+  for (const n of [1000, 5000, 10000]) {
+    const f = s.find(f => f.odo - s[0].odo >= n);
+    if (f) when[`km-${n}`] = f.date;
+  }
+  if (seg.length > 1) {
+    let best = seg[0].kmpl, date = null;
+    for (const x of seg.slice(1)) if (x.kmpl > best) { best = x.kmpl; date = x.date; }
+    if (date) when['best-mileage'] = date;
+  }
+  for (const n of [10, 50]) if (s.length >= n) when[`fills-${n}`] = s[n - 1].date;
+  for (let i = 0, run = 0; i < s.length; i++) {
+    run = s[i].full ? run + 1 : 0;
+    if (run === 3) { when['streak-3'] = s[i].date; break; }
+  }
+  return BADGES.filter(b => when[b.id]).map(b => ({ id: b.id, date: when[b.id] }));
+}
+
+export function streak(fills) {
+  let n = 0;
+  for (const f of sortFills(fills).reverse()) { if (!f.full) break; n++; }
+  return n;
 }
