@@ -36,6 +36,41 @@ function render() {
   renderHistory(fills);
 }
 
+// --- motion: transform and opacity only; reduced motion shows final states at once ---
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FORMATS = { int: n => km(n), '1dp': n => n.toFixed(1), '2dp': n => n.toFixed(2) };
+// Text is already the final value, so no-script and reduced-motion readers see the truth.
+const num = (value, format = 'int', prefix = '') =>
+  `<span class="figure" data-count="${value}" data-format="${format}" data-prefix="${prefix}">${prefix}${FORMATS[format](value)}</span>`;
+export function countUp(root) {
+  if (reduced()) return;
+  const t0 = performance.now(), D = 500;
+  for (const el of root.querySelectorAll('[data-count]')) {
+    const end = +el.dataset.count, fmt = FORMATS[el.dataset.format] ?? FORMATS.int, pre = el.dataset.prefix ?? '';
+    const step = now => {
+      const p = Math.min(1, (now - t0) / D);
+      el.textContent = pre + fmt(end * (1 - (1 - p) ** 3));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+}
+export function celebrate(origin) {
+  if (!origin || reduced()) return;
+  const b = origin.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('i');
+    const a = (i / 14) * Math.PI * 2 + Math.random() * 0.4, d = 40 + Math.random() * 60;
+    s.className = 'spark';
+    s.style.cssText = `left:${cx}px;top:${cy}px;--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d - 60).toFixed(1)}px;--r:${Math.round(Math.random() * 180)}deg`;
+    document.body.append(s);
+    const done = () => s.remove();
+    s.addEventListener('animationend', done);
+    setTimeout(done, 1100);
+  }
+}
+let revealNext = true; // the dash rises in once per launch, and again after a save
+
 // --- dashboard ---
 const utc = (d, opts) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts });
 const dayMonth = d => utc(d, { day: 'numeric', month: 'short' });
@@ -48,7 +83,7 @@ const chartBlock = (title, svg, empty) =>
 
 function renderDashboard(fills) {
   const t = today(), s = stats(fills, t), nf = nextFill(fills, t), seg = economy(fills), r = readout(fills, t);
-  const cells = [...tankBar(r.fraction).slice(1, -1)].map(c => `<i${c === '|' ? ' class="on"' : ''}></i>`).join('');
+  const cells = [...tankBar(r.fraction).slice(1, -1)].map((c, i) => `<i${c === '|' ? ` class="on" style="--i:${i}"` : ''}></i>`).join('');
   const note = r.overdue ? `<span class="flag">${r.note}</span>` : r.note;
   const when = nf ? `<p class="when">Around ${dayMonth(nf.date)} at ${km(nf.odo)} km, about ${nf.litres.toFixed(1)} L for ${npr(nf.cost)}</p>` : '';
   let change = '';
@@ -61,18 +96,18 @@ function renderDashboard(fills) {
   $('#dash-body').innerHTML = `
     <h1 class="visually-hidden">Dashboard</h1>
     <section class="signature" aria-label="Next fill-up">
-      <span class="figure">${r.figure}</span>
+      ${/\d/.test(r.figure) ? num(Math.abs(+r.figure), 'int', r.overdue ? '+' : '') : `<span class="figure">${r.figure}</span>`}
       <p class="note">${note}</p>
       ${when}
       <div class="tank" role="img" aria-label="${Math.round(r.fraction * 100)}% of the usual gap between fills used">${cells}</div>
     </section>
     <div class="figures">
-      <div><span class="figure">${or(s.avgKmpl, v => v.toFixed(1))}</span><span class="c">km/L on average</span></div>
-      <div><span class="figure">${or(s.costPerKm, v => v.toFixed(2))}</span><span class="c">NPR per km</span></div>
-      <div><span class="figure">${km(s.thisMonth)}</span><span class="c">NPR this month</span></div>
+      <div>${s.avgKmpl == null ? `<span class="figure">${NONE}</span>` : num(s.avgKmpl, '1dp')}<span class="c">km/L on average</span></div>
+      <div>${s.costPerKm == null ? `<span class="figure">${NONE}</span>` : num(s.costPerKm, '2dp')}<span class="c">NPR per km</span></div>
+      <div>${num(s.thisMonth)}<span class="c">NPR this month</span></div>
     </div>
     ${dialSvg ? `<section class="dial-card" aria-label="Last mileage against average">${dialSvg}
-      <div><span class="figure">${s.lastKmpl.toFixed(1)}</span><p class="c">km/L on the last full tank, against an average of ${s.avgKmpl.toFixed(1)}</p></div></section>` : ''}
+      <div>${num(s.lastKmpl, '1dp')}<p class="c">km/L on the last full tank, against an average of ${s.avgKmpl.toFixed(1)}</p></div></section>` : ''}
     <dl class="sheet">
       ${row('Average per month', or(s.avgMonthly, v => npr(v)))}
       ${row('Total spent', npr(s.totalSpent), plural(s.count, 'fill'))}
@@ -84,6 +119,16 @@ function renderDashboard(fills) {
     ${chartBlock('Mileage, km/L', lineChart(seg.map(x => x.kmpl), v => v.toFixed(1), seg.map(x => dayMonth(x.date))), 'Needs 2 full-tank fills')}
     ${chartBlock('Monthly spend', barChart(months.map(m => ({ label: utc(m.month + '-01', { month: 'short', year: '2-digit' }), value: m.spent })), v => npr(v)), 'No fills yet')}
     ${chartBlock('Price per litre', lineChart(fills.map(f => f.price), v => v.toFixed(2), fills.map(f => dayMonth(f.date))), 'Needs 2 fills')}`;
+  const body = $('#dash-body');
+  if (revealNext) {
+    [...body.children].forEach((el, i) => el.style.setProperty('--i', i));
+    body.classList.remove('reveal'); void body.offsetWidth; body.classList.add('reveal');
+    revealNext = false;
+  }
+  countUp(body);
+  // needle starts at the left stop, then sweeps to its reading on the next frame
+  const dialEl = body.querySelector('.dial');
+  if (dialEl) { dialEl.classList.add('rest'); requestAnimationFrame(() => requestAnimationFrame(() => dialEl.classList.remove('rest'))); }
 }
 const showTip = e => {
   const tip = e.target.closest('.hit')?.dataset.tip;
@@ -133,6 +178,8 @@ form.addEventListener('submit', e => {
   const err = validateFill(fill, mine());
   if (err) { $('#err').textContent = err; return; }
   data.fills.push(fill);
+  celebrate(form.querySelector('.primary'));
+  revealNext = true;
   save(); render(); show('dash');
 });
 

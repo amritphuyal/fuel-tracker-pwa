@@ -22,6 +22,8 @@ export function lineChart(values, fmt, labels = values.map((_, i) => `#${i + 1}`
     grid(T, fmt(hi)) + grid(BASE, fmt(lo)) +
     `<polyline class="line" points="${pts}"/>` +
     `<circle class="dot" cx="${lx}" cy="${ly}" r="4"/>` +
+    // a ground-coloured cover that scales away to the right: the line draws in with transform only
+    `<rect class="wipe" x="${L - 2}" y="${T - 6}" width="${PW + 12}" height="${PH + 8}"/>` +
     text(L, H - 6, labels[0]) + text(W - R, H - 6, labels[n - 1], 'end') +
     values.map((v, i) => hit(x(i) - step / 2, step, `${labels[i]}: ${fmt(v)}`)).join('')
   );
