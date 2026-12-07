@@ -112,3 +112,12 @@ test('tankBar draws and clamps', () => {
   assert.equal(tankBar(1.5), '[' + '|'.repeat(16) + ']');
   assert.equal(tankBar(NaN), '[' + '.'.repeat(16) + ']');
 });
+test('parseBackup passes settings and badges through', () => {
+  const v = [{ id: 'v1', name: 'Bike' }];
+  const full = parseBackup(JSON.stringify({ vehicles: v, fills: F, settings: { momoPrice: 200 }, badges: { v1: [{ id: 'first-fill', date: '2026-01-01' }] } }));
+  assert.deepEqual(full.settings, { momoPrice: 200 });
+  assert.equal(full.badges.v1[0].id, 'first-fill');
+  const old = parseBackup(JSON.stringify({ vehicles: v, fills: F }));
+  assert.deepEqual([old.settings, old.badges], [{}, {}]);
+  assert.deepEqual(parseBackup(JSON.stringify({ vehicles: v, fills: F, settings: [1] })).settings, {});
+});

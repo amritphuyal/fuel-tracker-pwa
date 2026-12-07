@@ -101,7 +101,8 @@ export function parseBackup(text) {
   const pos = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
   const day = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
   if (!d.fills.every(f => f && day(f.date) && pos(f.odo) && pos(f.litres) && pos(f.price))) bad();
-  return { vehicles: d.vehicles, fills: d.fills, current: d.current ?? d.vehicles[0].id };
+  const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  return { vehicles: d.vehicles, fills: d.fills, current: d.current ?? d.vehicles[0].id, settings: obj(d.settings), badges: obj(d.badges) };
 }
 
 const fmt = {};

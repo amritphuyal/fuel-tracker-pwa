@@ -11,16 +11,26 @@ const km = n => Math.round(n).toLocaleString('en-IN');
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d?.vehicles?.length) return d;
+    if (d?.vehicles?.length) return { settings: {}, badges: {}, ...d };
   } catch {}
   const id = uid();
-  return { vehicles: [{ id, name: 'My Vehicle' }], fills: [], current: id };
+  return { vehicles: [{ id, name: 'My Vehicle' }], fills: [], current: id, settings: {}, badges: {} };
 }
 let data = load();
-const save = () => localStorage.setItem(KEY, JSON.stringify(data));
-const mine = () => sortFills(data.fills.filter(f => f.vehicleId === data.current));
 
-function show(tab) {
+// --- add-on API: Releases 2 (fun-ui.js) and 3 (useful-ui.js) build only on these ---
+export const getData = () => data;
+export const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+export const mine = () => sortFills(data.fills.filter(f => f.vehicleId === data.current));
+export { today };
+const listeners = [];
+// Runs fn now and after every core render. A throwing add-on is logged, never blanks the core.
+export function onRender(fn) {
+  listeners.push(fn);
+  try { fn(mine()); } catch (e) { console.error('add-on render failed', e); }
+}
+
+export function show(tab) {
   for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== tab;
   for (const b of document.querySelectorAll('.tabs button'))
     b.toggleAttribute('aria-current', b.dataset.tab === tab);
@@ -28,12 +38,15 @@ function show(tab) {
   scrollTo(0, 0);
 }
 
-function render() {
+export function render() {
   const sel = $('#vehicle');
   sel.replaceChildren(...data.vehicles.map(v => new Option(v.name, v.id, false, v.id === data.current)));
   const fills = mine();
   renderDashboard(fills);
   renderHistory(fills);
+  for (const fn of listeners) {
+    try { fn(fills); } catch (e) { console.error('add-on render failed', e); }
+  }
 }
 
 // --- motion: transform and opacity only; reduced motion shows final states at once ---
