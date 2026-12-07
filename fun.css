@@ -1,1 +1,57 @@
-/* Release fun styles. Tokens come from tokens.css via style.css. */
+/* Release 2 (fun) styles: Darkroom amber. Tokens come from tokens.css via style.css.
+   Amber only on controls, lit cells and .flag. No transition: all. */
+
+#dash-fun > * { margin-top: var(--space-xl); }
+#dash-fun h2 { margin-top: 0; }
+
+/* comparisons: two hairline figures under hairline rules */
+.fun-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-block: var(--rule-hair) solid var(--color-rule); }
+.fun-figs > div { padding: var(--space-md) var(--space-xs); min-width: 0; }
+.fun-figs > div + div { border-left: var(--rule-hair) solid var(--color-rule); padding-left: var(--space-sm); }
+.fun-figs .figure { display: block; font-size: var(--text-3xl); overflow-wrap: anywhere; }
+.fun-figs .c { display: block; margin-top: var(--space-2xs); color: var(--color-muted); font-size: var(--text-xs); }
+
+/* records and badges reuse .sheet; earned rows read in ink, locked rows recede */
+.badges .muted { margin-bottom: var(--space-sm); }
+.sheet .earned dt { color: var(--color-ink); }
+.sheet .earned dd { color: var(--color-ink); }
+.sheet .locked dt, .sheet .locked dd { color: var(--color-muted); }
+.unlocked { margin-bottom: var(--space-sm); }
+.unlocked .flag { display: inline-block; font-size: var(--text-sm); }
+
+.yir-entry { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
+.yir-entry p { color: var(--color-ink-2); }
+
+/* grade in the log */
+.slot-fun:not(:empty) { display: inline-block; margin-left: var(--space-xs); padding-left: var(--space-xs); border-left: var(--rule-hair) solid var(--color-rule); color: var(--color-ink-2); }
+
+/* year in review: a full-screen strip of snap slides */
+.yir {
+  position: fixed; inset: 0; z-index: var(--z-modal); display: flex; flex-direction: column;
+  background: var(--color-paper); overscroll-behavior: contain;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  animation: yir-in var(--dur-short) var(--ease-out) both;
+}
+.yir-close { position: absolute; top: calc(var(--space-sm) + env(safe-area-inset-top)); right: var(--space-md); z-index: var(--z-raised); background: var(--color-paper); }
+.track {
+  flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.track::-webkit-scrollbar { display: none; }
+.track:focus-visible { outline-offset: -2px; }
+.slide {
+  flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always;
+  display: flex; flex-direction: column; justify-content: center; gap: var(--space-md);
+  padding: var(--space-3xl) var(--space-md) var(--space-xl);
+}
+.slide .figure { display: block; font-size: min(9rem, 28vw); line-height: 0.95; overflow-wrap: anywhere; font-variant-numeric: proportional-nums; }
+.slide .figure.empty { font-size: min(5rem, 17vw); }
+.slide .comment { max-width: 24ch; color: var(--color-ink-2); font-size: var(--text-lg); }
+.yir-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) var(--space-md) var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.yir-count { font: 400 var(--text-xl)/1 var(--font-display); }
+.pips { display: flex; gap: var(--space-2xs); }
+.pips i { width: 20px; height: 12px; border: var(--rule-hair) solid var(--color-rule); }
+.pips i.on { background: var(--color-accent); border-color: var(--color-accent); }
+
+@keyframes yir-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .yir { animation: none; } }
