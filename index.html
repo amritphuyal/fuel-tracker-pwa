@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fuel Tracker</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="bar">
+    <select id="vehicle" aria-label="Vehicle"></select>
+    <button id="add-vehicle" type="button" aria-label="Add vehicle">+</button>
+    <button id="rename-vehicle" type="button" aria-label="Rename vehicle">✎</button>
+  </header>
+
+  <main>
+    <section id="dash">
+      <div id="dash-body"></div>
+    </section>
+
+    <section id="add" hidden>
+      <h1>Add fill</h1>
+      <form id="form" novalidate>
+        <label>Date <input type="date" name="date" required></label>
+        <label>Odometer (km) <input type="number" name="odo" inputmode="decimal" step="any" min="0"></label>
+        <label>Fuel (litres) <input type="number" name="litres" inputmode="decimal" step="any" min="0"></label>
+        <label>Price per litre (NPR) <input type="number" name="price" inputmode="decimal" step="any" min="0"></label>
+        <label class="check"><input type="checkbox" name="full" checked> Full tank</label>
+        <p id="total" class="muted"></p>
+        <p id="err" role="alert"></p>
+        <button class="primary">Save fill</button>
+      </form>
+    </section>
+
+    <section id="hist" hidden>
+      <h1>History</h1>
+      <ul id="list"></ul>
+      <h2>Backup</h2>
+      <p class="muted">Data lives only on this device. Export now and then.</p>
+      <div class="row">
+        <button id="export" type="button">Export</button>
+        <label class="button">Import <input id="import" type="file" accept=".json,application/json" hidden></label>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-tab="dash" aria-current="page">Dashboard</button>
+    <button data-tab="add">＋ Add</button>
+    <button data-tab="hist">History</button>
+  </nav>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
