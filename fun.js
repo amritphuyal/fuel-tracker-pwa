@@ -72,3 +72,26 @@ export function streak(fills) {
   for (const f of sortFills(fills).reverse()) { if (!f.full) break; n++; }
   return n;
 }
+
+const MOMO_DEFAULT = 150, TRIP_KM = 200; // Kathmandu to Pokhara
+export function comparisons({ thisMonth, distance }, momoPrice) {
+  const price = momoPrice > 0 ? momoPrice : MOMO_DEFAULT;
+  return { momo: Math.floor(thisMonth / price), trips: Math.round((distance / TRIP_KM) * 10) / 10 };
+}
+
+export function yearReview(fills, year) {
+  const s = sortFills(fills), mine = s.filter(f => f.date.startsWith(year));
+  if (!mine.length) return null;
+  const before = s.filter(f => f.date < year).at(-1);
+  const sum = k => mine.reduce((t, f) => t + (k === 'spent' ? f.litres * f.price : f[k]), 0);
+  const month = monthly(mine).reduce((a, m) => (a == null || m.spent > a.spent ? m : a), null);
+  const kmpl = economy(s).filter(x => x.date.startsWith(year)).map(x => x.kmpl);
+  return {
+    year,
+    distance: mine.at(-1).odo - (before ?? mine[0]).odo,
+    spent: sum('spent'), litres: sum('litres'), count: mine.length,
+    bestMonth: { month: month.month, spent: month.spent },
+    bestKmpl: kmpl.length ? Math.max(...kmpl) : null,
+    badges: earnedBadges(s).filter(b => b.date.startsWith(year)),
+  };
+}

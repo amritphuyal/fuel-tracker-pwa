@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { records, grades, BADGES, earnedBadges, streak } from './fun.js';
+import { records, grades, BADGES, earnedBadges, streak, comparisons, yearReview } from './fun.js';
 
 const F = [
   { id:'a', vehicleId:'v1', date:'2026-01-01', odo:1000, litres:5, price:170, full:true  },
@@ -49,4 +49,28 @@ test('a single fill earns only the first fill badge', () => {
   assert.deepEqual(earnedBadges([F[0]]), [{ id:'first-fill', date:'2026-01-01' }]);
   assert.deepEqual(earnedBadges([]), []);
   assert.equal(streak([]), 0);
+});
+
+test('comparisons', () => {
+  assert.deepEqual(comparisons({ thisMonth:2769, distance:600 }), { momo:18, trips:3 });
+  assert.equal(comparisons({ thisMonth:2769, distance:0 }, 200).momo, 13);
+});
+test('comparisons fallback', () => {
+  assert.equal(comparisons({ thisMonth:300, distance:0 }, 0).momo, 2);
+  assert.equal(comparisons({ thisMonth:300, distance:0 }, undefined).momo, 2);
+  assert.equal(comparisons({ thisMonth:300, distance:0 }, NaN).momo, 2);
+});
+test('comparisons round trips to one decimal', () => {
+  assert.equal(comparisons({ thisMonth:0, distance:540 }).trips, 2.7);
+});
+test('yearReview on fixture', () => {
+  const y = yearReview(G, '2026');
+  assert.deepEqual({ ...y, badges: y.badges.length }, { year:'2026', distance:900, spent:3489, litres:20, count:5,
+    bestMonth:{ month:'2026-01', spent:2769 }, bestKmpl:75, badges:4 });
+});
+test('yearReview empty year', () => { assert.equal(yearReview(G, '2025'), null); });
+test('yearReview distance runs from the last fill before the year', () => {
+  const y = yearReview([...G, { id:'h', vehicleId:'v1', date:'2027-01-05', odo:2100, litres:4, price:180, full:true }], '2027');
+  assert.equal(y.distance, 200);
+  assert.equal(y.bestKmpl, 50);
 });
