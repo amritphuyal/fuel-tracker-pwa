@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { economy, validateFill } from './calc.js';
+import { economy, validateFill, stats, nextFill, monthly, parseBackup, npr } from './calc.js';
 
 const F = [
   { id:'a', vehicleId:'v1', date:'2026-01-01', odo:1000, litres:5, price:170, full:true  },
@@ -38,4 +38,45 @@ test('validate rejects bad numbers', () => {
   assert.equal(validateFill({ ...base, date:'2026-02-01', odo:NaN }, F), 'Enter odometer');
   assert.equal(validateFill({ ...base, date:'2026-02-01', odo:1700, litres:0 }, F), 'Litres must be greater than 0');
   assert.equal(validateFill({ ...base, date:'2026-02-01', odo:1700, price:0 }, F), 'Price must be greater than 0');
+});
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} ≉ ${b}`);
+test('stats on fixture', () => {
+  const s = stats(F, '2026-01-31');
+  assert.equal(s.count, 4); assert.equal(s.totalSpent, 2769); assert.equal(s.totalLitres, 16);
+  assert.equal(s.distance, 600); near(s.avgKmpl, 54.545); assert.equal(s.lastKmpl, 60);
+  near(s.costPerKm, 3.198); near(s.avgDays, 9.333); assert.equal(s.avgKm, 200);
+  assert.equal(s.thisMonth, 2769); assert.equal(s.avgMonthly, 2769);
+  assert.equal(s.lastPrice, 175); assert.equal(s.prevPrice, 175);
+});
+test('stats empty and single fill are null-safe', () => {
+  for (const s of [stats([], '2026-01-31'), stats([F[0]], '2026-01-31')]) {
+    for (const k of ['avgKmpl','lastKmpl','costPerKm','avgDays','avgKm'])
+      assert.equal(s[k], null, k);
+    assert.ok(Object.values(s).every(v => v === null || Number.isFinite(v)));
+  }
+});
+test('nextFill on fixture', () => {
+  assert.deepEqual(nextFill(F, '2026-01-31'),
+    { date:'2026-02-07', odo:1800, litres:4, cost:700, daysLeft:7 });
+});
+test('nextFill null under 2 fills; same-day fills no divide-by-zero', () => {
+  assert.equal(nextFill([F[0]], '2026-01-31'), null);
+  const same = [F[0], { ...F[2], date:'2026-01-01' }];
+  assert.equal(nextFill(same, '2026-01-03').daysLeft, -2);
+});
+test('monthly groups by YYYY-MM', () => {
+  const g = [...F, { ...F[3], id:'e', date:'2026-02-10', odo:1900, litres:4, price:180 }];
+  assert.deepEqual(monthly(g), [
+    { month:'2026-01', spent:2769, litres:16 }, { month:'2026-02', spent:720, litres:4 },
+  ]);
+});
+test('parseBackup rejects bad input', () => {
+  for (const t of ['not json', '{}', '{"vehicles":[],"fills":[{"odo":"x"}]}'])
+    assert.throws(() => parseBackup(t), /Invalid backup file/);
+  const ok = parseBackup(JSON.stringify({ vehicles:[{id:'v1',name:'Bike'}], fills:F }));
+  assert.equal(ok.current, 'v1');
+});
+test('npr formats lakh grouping', () => {
+  assert.equal(npr(1234567).replace(/\s/g, ' '), 'NPR 12,34,567'); // Intl may emit NBSP
 });

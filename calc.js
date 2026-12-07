@@ -37,3 +37,67 @@ export function validateFill(fill, fills) {
   if (after.length && fill.odo >= Math.min(...after)) return `Odometer must be less than ${Math.min(...after)}`;
   return null;
 }
+
+const DAY = 864e5;
+const ms = d => Date.parse(d + 'T00:00:00Z');
+const days = (a, b) => (ms(b) - ms(a)) / DAY;
+const addDays = (d, n) => new Date(ms(d) + n * DAY).toISOString().slice(0, 10);
+const sum = (xs, k) => xs.reduce((t, x) => t + (k ? x[k] : x), 0);
+
+export function monthly(fills) {
+  const m = new Map();
+  for (const f of sortFills(fills)) {
+    const k = f.date.slice(0, 7);
+    const r = m.get(k) ?? { month: k, spent: 0, litres: 0 };
+    r.spent += cost(f); r.litres += f.litres;
+    m.set(k, r);
+  }
+  return [...m.values()];
+}
+
+export function stats(fills, today) {
+  const s = sortFills(fills), n = s.length, first = s[0], last = s[n - 1];
+  const seg = economy(s), segKm = sum(seg, 'km');
+  const months = monthly(s);
+  const distance = n > 1 ? last.odo - first.odo : 0;
+  return {
+    count: n,
+    totalSpent: sum(s.map(cost)),
+    totalLitres: sum(s, 'litres'),
+    distance,
+    avgKmpl: seg.length ? segKm / sum(seg, 'litres') : null,
+    lastKmpl: seg.length ? seg[seg.length - 1].kmpl : null,
+    costPerKm: seg.length && segKm ? sum(seg, 'cost') / segKm : null,
+    avgDays: n > 1 ? days(first.date, last.date) / (n - 1) : null,
+    avgKm: n > 1 ? distance / (n - 1) : null,
+    thisMonth: sum(s.filter(f => f.date.startsWith(today.slice(0, 7))).map(cost)),
+    avgMonthly: months.length ? sum(months, 'spent') / months.length : null,
+    lastPrice: n ? last.price : null,
+    prevPrice: n > 1 ? s[n - 2].price : null,
+  };
+}
+
+// ponytail: linear average of past gaps; good enough for a personal log.
+export function nextFill(fills, today) {
+  if (fills.length < 2) return null;
+  const st = stats(fills, today), last = sortFills(fills).at(-1);
+  const date = addDays(last.date, Math.round(st.avgDays));
+  const litres = st.totalLitres / st.count;
+  return { date, odo: last.odo + Math.round(st.avgKm), litres, cost: litres * last.price, daysLeft: days(today, date) };
+}
+
+export function parseBackup(text) {
+  const bad = () => { throw new Error('Invalid backup file'); };
+  let d;
+  try { d = JSON.parse(text); } catch { bad(); }
+  if (!d || !Array.isArray(d.vehicles) || !d.vehicles.length || !Array.isArray(d.fills)) bad();
+  const num = x => typeof x === 'number' && Number.isFinite(x);
+  if (!d.fills.every(f => f && typeof f.date === 'string' && num(f.odo) && num(f.litres) && num(f.price))) bad();
+  return { vehicles: d.vehicles, fills: d.fills, current: d.current ?? d.vehicles[0].id };
+}
+
+const fmt = {};
+export const npr = (n, decimals = 0) =>
+  (fmt[decimals] ??= new Intl.NumberFormat('en-IN', {
+    style: 'currency', currency: 'NPR', minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+  })).format(n);
