@@ -1,4 +1,5 @@
-import { cost, sortFills, validateFill, parseBackup, npr } from './calc.js';
+import { cost, sortFills, validateFill, parseBackup, npr, stats, nextFill, economy, monthly } from './calc.js';
+import { lineChart, barChart } from './chart.js';
 
 const KEY = 'fuel-tracker';
 const $ = s => document.querySelector(s);
@@ -30,8 +31,60 @@ function show(tab) {
 function render() {
   const sel = $('#vehicle');
   sel.replaceChildren(...data.vehicles.map(v => new Option(v.name, v.id, false, v.id === data.current)));
-  renderHistory(mine());
+  const fills = mine();
+  renderDashboard(fills);
+  renderHistory(fills);
 }
+
+// --- dashboard ---
+const utc = (d, opts) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts });
+const or = (v, f) => (v == null ? '—' : f(v));
+const card = (label, value, sub = '') =>
+  `<div class="card"><small>${label}</small><div class="v">${value}</div>${sub && `<small>${sub}</small>`}</div>`;
+const chartCard = (title, svg, empty) =>
+  `<div class="card chart"><h3>${title}</h3>${svg || `<p class="muted">${empty}</p>`}${svg ? '<p class="tip muted">Tap the chart for values</p>' : ''}</div>`;
+
+function renderDashboard(fills) {
+  const t = today(), s = stats(fills, t), nf = nextFill(fills, t), seg = economy(fills);
+  let hero = '<div class="v">Add 2 fills to predict</div>';
+  if (nf) {
+    const d = nf.daysLeft;
+    const when = d < 0 ? `<span class="up">Overdue by ${-d} day${d === -1 ? '' : 's'}</span>`
+      : d === 0 ? 'Today' : `In ${d} day${d === 1 ? '' : 's'}`;
+    hero = `<div class="v">${when} · ${utc(nf.date, { day: 'numeric', month: 'short' })}</div>
+      <small>at ~${km(nf.odo)} km · ~${nf.litres.toFixed(1)} L · ~${npr(nf.cost)}</small>`;
+  }
+  let change = '';
+  if (s.prevPrice != null && s.lastPrice !== s.prevPrice) {
+    const diff = s.lastPrice - s.prevPrice;
+    change = `<span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff).toFixed(2)}</span> vs previous`;
+  }
+  const kmpl = v => `${v.toFixed(1)} km/L`;
+  const months = monthly(fills).slice(-12);
+  $('#dash-body').innerHTML = `
+    <div class="card hero"><small>Next fill-up</small>${hero}</div>
+    <div class="grid2">
+      ${card('Avg mileage', or(s.avgKmpl, kmpl))}
+      ${card('Last mileage', or(s.lastKmpl, kmpl))}
+      ${card('Cost per km', or(s.costPerKm, v => npr(v, 2)))}
+      ${card('This month', npr(s.thisMonth))}
+      ${card('Avg per month', or(s.avgMonthly, v => npr(v)))}
+      ${card('Total spent', npr(s.totalSpent), `${s.count} fill${s.count === 1 ? '' : 's'}`)}
+      ${card('Distance', `${km(s.distance)} km`)}
+      ${card('Total fuel', `${s.totalLitres.toFixed(1)} L`)}
+      ${card('Avg gap', or(s.avgDays, v => `${Math.round(v)} days`), or(s.avgKm, v => `${km(v)} km`))}
+      ${card('Last price', or(s.lastPrice, v => `${npr(v, 2)}/L`), change)}
+    </div>
+    ${chartCard('Mileage (km/L)', lineChart(seg.map(x => x.kmpl), v => v.toFixed(1), seg.map(x => utc(x.date, { day: 'numeric', month: 'short' }))), 'Needs 2 full-tank fills')}
+    ${chartCard('Monthly spend', barChart(months.map(m => ({ label: utc(m.month + '-01', { month: 'short', year: '2-digit' }), value: m.spent })), v => npr(v)), 'No fills yet')}
+    ${chartCard('Price per litre', lineChart(fills.map(f => f.price), v => v.toFixed(2), fills.map(f => utc(f.date, { day: 'numeric', month: 'short' }))), 'Needs 2 fills')}`;
+}
+const showTip = e => {
+  const tip = e.target.closest('.hit')?.dataset.tip;
+  if (tip) e.target.closest('.chart').querySelector('.tip').textContent = tip;
+};
+$('#dash-body').addEventListener('pointerover', showTip);
+$('#dash-body').addEventListener('click', showTip);
 
 function renderHistory(fills) {
   $('#list').innerHTML = fills.length ? fills.slice().reverse().map(f => `

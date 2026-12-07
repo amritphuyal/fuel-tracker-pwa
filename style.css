@@ -6,7 +6,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #121212; --card: #1e1e1e; --fg: #eee; --muted: #9a9a9a; --border: #333;
-    --accent: #ff8a4c; --good: #69db7c; --bad: #ff6b6b;
+    --accent: #ec5f1c; --good: #69db7c; --bad: #ff6b6b;
   }
 }
 * { box-sizing: border-box; }
@@ -47,6 +47,29 @@ label.check input { width: 20px; height: 20px; }
 #list li small { color: var(--muted); }
 #list .del { border: none; background: none; color: var(--bad); padding: 6px; }
 .tag { font-size: 12px; color: var(--accent); }
+
+/* dashboard */
+#dash-body { padding-top: 12px; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 8px;
+}
+.card small { color: var(--muted); font-size: 13px; display: block; }
+.card .v { font-size: 18px; font-weight: 600; margin: 2px 0; }
+.hero { border-left: 4px solid var(--accent); }
+.hero .v { font-size: 22px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.grid2 .card { margin: 0; }
+.up { color: var(--bad); }
+.down { color: var(--good); }
+.chart h3 { font-size: 15px; margin: 0 0 8px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart .tip { margin: 6px 0 0; min-height: 1.4em; }
+.ax { fill: var(--muted); font-size: 10px; }
+.grid { stroke: var(--border); stroke-width: 1; }
+.line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.bar { fill: var(--accent); }
+.hit { fill: transparent; }
 
 .tabs {
   position: fixed; inset: auto 0 0; display: flex; background: var(--card);
