@@ -38,6 +38,10 @@ export function validateFill(fill, fills) {
   return null;
 }
 
+// Local-time YYYY-MM-DD (Nepal is UTC+5:45, so never toISOString; en-CA locale output isn't guaranteed).
+const pad = n => String(n).padStart(2, '0');
+export const isoDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
 const DAY = 864e5;
 const ms = d => Date.parse(d + 'T00:00:00Z');
 const days = (a, b) => (ms(b) - ms(a)) / DAY;
@@ -91,8 +95,12 @@ export function parseBackup(text) {
   let d;
   try { d = JSON.parse(text); } catch { bad(); }
   if (!d || !Array.isArray(d.vehicles) || !d.vehicles.length || !Array.isArray(d.fills)) bad();
-  const num = x => typeof x === 'number' && Number.isFinite(x);
-  if (!d.fills.every(f => f && typeof f.date === 'string' && num(f.odo) && num(f.litres) && num(f.price))) bad();
+  const str = x => typeof x === 'string' && x.length > 0;
+  if (!d.vehicles.every(v => v && str(v.id) && str(v.name))) bad();
+  if (d.current != null && !d.vehicles.some(v => v.id === d.current)) bad();
+  const pos = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
+  const day = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
+  if (!d.fills.every(f => f && day(f.date) && pos(f.odo) && pos(f.litres) && pos(f.price))) bad();
   return { vehicles: d.vehicles, fills: d.fills, current: d.current ?? d.vehicles[0].id };
 }
 

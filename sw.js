@@ -1,5 +1,5 @@
 // ponytail: network-first, so a new deploy shows up on next online launch with no version bumps.
-// Switch to cache-first only if startup feels slow on bad networks.
+// Weak signal at the pump: give the network 3s, then serve the cached copy.
 const CACHE = 'fuel-v1';
 const SHELL = ['./', './index.html', './style.css', './app.js', './calc.js', './chart.js',
   './manifest.webmanifest', './icons/icon-180.png'];
@@ -11,13 +11,16 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const net = fetch(e.request).then(res => {
+    if (!res.ok) throw new Error(res.status); // never cache or show an error page over the good copy
+    const copy = res.clone();
+    e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
+    return res;
+  });
+  const cached = () => caches.match(e.request, { ignoreSearch: true });
+  const timeout = new Promise(r => setTimeout(r, 3000)).then(cached);
   e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+    // first of: network success, or cache after 3s; if network fails fast, cache (or the network error if nothing cached)
+    Promise.race([net, timeout.then(r => r || net)]).catch(() => cached().then(r => r || net))
   );
 });

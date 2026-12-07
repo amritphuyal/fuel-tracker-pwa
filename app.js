@@ -1,9 +1,9 @@
-import { cost, sortFills, validateFill, parseBackup, npr, stats, nextFill, economy, monthly } from './calc.js';
+import { cost, sortFills, validateFill, parseBackup, npr, stats, nextFill, economy, monthly, isoDate } from './calc.js';
 import { lineChart, barChart } from './chart.js';
 
 const KEY = 'fuel-tracker';
 const $ = s => document.querySelector(s);
-const today = () => new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
+const today = () => isoDate();
 const uid = () => crypto.randomUUID();
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const km = n => Math.round(n).toLocaleString('en-IN');
@@ -171,8 +171,10 @@ $('#import').addEventListener('change', async e => {
   let next;
   try { next = parseBackup(await file.text()); } catch (err) { alert(err.message); return; }
   if (!confirm(`Replace all data with ${next.fills.length} fills from backup?`)) return;
+  const old = data;
   data = next;
-  save(); render();
+  try { render(); } catch { data = old; render(); alert('Invalid backup file'); return; } // never save what can't render
+  save();
 });
 
 // --- nav ---

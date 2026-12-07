@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { economy, validateFill, stats, nextFill, monthly, parseBackup, npr } from './calc.js';
+import { economy, validateFill, stats, nextFill, monthly, parseBackup, npr, isoDate } from './calc.js';
 
 const F = [
   { id:'a', vehicleId:'v1', date:'2026-01-01', odo:1000, litres:5, price:170, full:true  },
@@ -79,4 +79,18 @@ test('parseBackup rejects bad input', () => {
 });
 test('npr formats lakh grouping', () => {
   assert.equal(npr(1234567).replace(/\s/g, ' '), 'NPR 12,34,567'); // Intl may emit NBSP
+});
+test('parseBackup rejects bad dates, vehicles, current and amounts', () => {
+  const v = [{ id:'v1', name:'Bike' }];
+  const bad = [
+    { vehicles: v, fills: [{ ...F[0], date: '2026/01/05' }] },
+    { vehicles: [null], fills: [] },
+    { vehicles: [{ id: 'v1' }], fills: [] },
+    { vehicles: v, fills: [], current: 'nope' },
+    { vehicles: v, fills: [{ ...F[0], litres: 0 }] },
+  ];
+  for (const d of bad) assert.throws(() => parseBackup(JSON.stringify(d)), /Invalid backup file/, JSON.stringify(d));
+});
+test('isoDate gives local YYYY-MM-DD', () => {
+  assert.equal(isoDate(new Date(2026, 0, 5, 0, 30)), '2026-01-05');
 });
