@@ -45,11 +45,37 @@
     <section id="hist" hidden>
       <h1>Log</h1>
       <table id="list"></table>
-      <h2>Backup</h2>
-      <p class="muted">Your data lives only on this phone. Export a copy now and then.</p>
-      <div class="row">
-        <button id="export" type="button">Export</button>
-        <label class="button">Import <input id="import" type="file" accept=".json,application/json" hidden></label>
+    </section>
+    <section id="setup" hidden>
+      <h1>Setup</h1>
+      <p id="setup-for" class="muted"></p>
+      <div class="group">
+        <h2>Monthly budget</h2>
+        <label>Budget, NPR per month <input id="budget" type="number" inputmode="decimal" step="any" min="0"></label>
+        <p class="muted">Leave empty for no budget.</p>
+      </div>
+      <div class="group">
+        <h2>Service reminders</h2>
+        <div id="reminder-list"></div>
+        <form id="reminder-form" novalidate>
+          <label>Name <input name="name" maxlength="40" autocomplete="off"></label>
+          <label>Every, km <input type="number" name="everyKm" inputmode="numeric" step="1" min="1"></label>
+          <p id="reminder-err" role="alert"></p>
+          <button>Add reminder</button>
+        </form>
+      </div>
+      <div class="group">
+        <h2>Reference prices</h2>
+        <label>Momo plate, NPR <input id="momo" type="number" inputmode="decimal" step="any" min="0"></label>
+      </div>
+      <div class="group">
+        <h2>Backup</h2>
+        <p class="muted">Your data lives only on this phone. Export a copy now and then.</p>
+        <div class="row">
+          <button id="export" type="button">Export</button>
+          <label class="button">Import <input id="import" type="file" accept=".json,application/json" hidden></label>
+          <button id="export-csv" type="button">Export CSV</button>
+        </div>
       </div>
     </section>
   </main>
@@ -58,6 +84,7 @@
     <button data-tab="dash" aria-current="page">Dash</button>
     <button data-tab="add">Add</button>
     <button data-tab="hist">Log</button>
+    <button data-tab="setup">Setup</button>
   </nav>
 
   <script type="module" src="./app.js"></script>
