@@ -30,6 +30,15 @@ Release 1 shipped Hallmark **Darkroom, amber** instead of Terminal (the owner re
 - **Copy:** no `[+]` or `[ ]` glyph text, no `#` comment prefixes, and no arrows (the fonts lack `→`). Write "Kathmandu to Pokhara". Badges: earned ones in ink with their date, locked ones muted, as `.sheet` rows. A gauge is `.tank` cells, not `tankBar()` text.
 - **Theme rules:** radius 0, no shadows or glow. Amber appears only on a control, a lit cell, a needle or `.flag`, never on a section background or a heading.
 
+**Contract corrections after Release 1 review (binding):**
+- **Grade slot:** each history fill has two rows: `tr[data-id]` (date, odo, litres, NPR, `.del` button reading "Delete") and `tr.sub[data-id]`, which holds the price line and `<span class="slot-fun"></span>`. Select the slot as `tr.sub[data-id="<id>"] .slot-fun`.
+- **`getData()`:** call it every time you need data. Never cache the object at module level, because Import replaces it.
+- **Charts:**
+  - `lineChart(values, fmt, labels, { title, unit })` and `barChart(items, fmt, { title })`. A title adds an `aria-label` summary.
+  - `.chart .tip` shows the latest point at rest.
+- **Day count:** `readout()` returns "day" or "days" correctly; don't re-pluralise.
+- **Service worker:** `sw.js` deletes old caches on activate. It already lists your files in SHELL, so don't edit it.
+
 ## Global Constraints
 
 - **Start point:** a git worktree off `main` after Release 1 has merged. Branch `feat/useful`.
@@ -198,7 +207,7 @@ test('toCSV escapes', () => {
 **Interfaces:**
 - Consumes: `validateFill` (`calc.js`).
 - Produces:
-  - A history row action cell with `<button class="edit" data-id>edit</button>` beside `rm`.
+  - A history row action cell with `<button class="edit" data-id>edit</button>` beside the `.del` Delete button.
   - The `tr.sub` line shows the note text, escaped.
 
 Behaviour:
