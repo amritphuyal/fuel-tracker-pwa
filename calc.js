@@ -109,3 +109,20 @@ export const npr = (n, decimals = 0) =>
   (fmt[decimals] ??= new Intl.NumberFormat('en-IN', {
     style: 'currency', currency: 'NPR', minimumFractionDigits: decimals, maximumFractionDigits: decimals,
   })).format(n);
+
+const clamp01 = x => (x > 1 ? 1 : x > 0 ? x : 0); // NaN → 0
+
+// The dashboard signature: days to the next fill, and how far through the usual gap we are.
+export function readout(fills, today) {
+  const nf = nextFill(fills, today);
+  if (!nf) return { figure: '--', note: 'add 2 fills to predict', fraction: 0, overdue: false };
+  const d = nf.daysLeft, s = stats(fills, today), last = sortFills(fills).at(-1);
+  if (d < 0) return { figure: `+${-d}`, note: 'days overdue', fraction: 1, overdue: true };
+  const fraction = s.avgDays > 0 ? clamp01(days(last.date, today) / s.avgDays) : 1;
+  return { figure: String(d), note: d === 0 ? 'fill today' : 'days to next fill', fraction, overdue: false };
+}
+
+export function tankBar(fraction, width = 16) {
+  const on = Math.round(clamp01(fraction) * width);
+  return `[${'|'.repeat(on)}${'.'.repeat(width - on)}]`;
+}

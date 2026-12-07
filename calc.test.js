@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { economy, validateFill, stats, nextFill, monthly, parseBackup, npr, isoDate } from './calc.js';
+import { economy, validateFill, stats, nextFill, monthly, parseBackup, npr, isoDate, readout, tankBar } from './calc.js';
 
 const F = [
   { id:'a', vehicleId:'v1', date:'2026-01-01', odo:1000, litres:5, price:170, full:true  },
@@ -93,4 +93,22 @@ test('parseBackup rejects bad dates, vehicles, current and amounts', () => {
 });
 test('isoDate gives local YYYY-MM-DD', () => {
   assert.equal(isoDate(new Date(2026, 0, 5, 0, 30)), '2026-01-05');
+});
+test('readout counts down to next fill', () => {
+  const r = readout(F, '2026-01-31');
+  assert.equal(r.figure, '7'); assert.equal(r.note, 'days to next fill'); assert.equal(r.overdue, false);
+  near(r.fraction, 2 / 9.333);
+});
+test('readout on the day and overdue', () => {
+  assert.equal(readout(F, '2026-02-07').figure, '0');
+  assert.equal(readout(F, '2026-02-07').note, 'fill today');
+  assert.deepEqual(readout(F, '2026-02-10'), { figure: '+3', note: 'days overdue', fraction: 1, overdue: true });
+});
+test('readout under 2 fills', () => {
+  assert.deepEqual(readout([F[0]], '2026-01-31'), { figure: '--', note: 'add 2 fills to predict', fraction: 0, overdue: false });
+});
+test('tankBar draws and clamps', () => {
+  assert.equal(tankBar(2 / 9.333), '[|||.............]');
+  assert.equal(tankBar(1.5), '[' + '|'.repeat(16) + ']');
+  assert.equal(tankBar(NaN), '[' + '.'.repeat(16) + ']');
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lineChart, barChart } from './chart.js';
+import { lineChart, barChart, dial } from './chart.js';
 
 const fmt = n => n.toFixed(1);
 const tips = svg => [...svg.matchAll(/data-tip="([^"]*)"/g)].map(m => m[1]);
@@ -20,4 +20,12 @@ test('flat or zero data never produces NaN', () => {
 });
 test('barChart tips use label and formatted value', () => {
   assert.deepEqual(tips(barChart([{ label: 'Jan', value: 2769 }], fmt)), ['Jan: 2769.0']);
+});
+const angle = svg => Number(svg.match(/data-angle="([^"]+)"/)[1]);
+test('dial needle maps value against average', () => {
+  assert.equal(angle(dial(60, 60)), 0);
+  assert.equal(angle(dial(66, 60)), 24);
+  assert.equal(angle(dial(90, 60)), 120);
+  assert.equal(angle(dial(10, 60)), -120);
+  assert.equal(dial(null, 60), '');
 });

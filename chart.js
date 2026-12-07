@@ -47,3 +47,26 @@ export function barChart(items, fmt) {
     bars.join('')
   );
 }
+
+// Mileage dial: a 240° hairline arc, ticks every 30°, needle at this fill vs the average.
+// ±50% of average maps to ±120°. The needle turns via CSS (--angle) so it can sweep.
+export function dial(value, avg) {
+  if (value == null || avg == null || !(avg > 0)) return '';
+  const ratio = Math.max(-1, Math.min(1, (value / avg - 1) / 0.5));
+  const angle = Math.round(ratio * 1200) / 10;
+  const cx = 100, cy = 90, r = 70;
+  const pt = (deg, rr) => {
+    const t = (deg * Math.PI) / 180;
+    return [(cx + rr * Math.sin(t)).toFixed(1), (cy - rr * Math.cos(t)).toFixed(1)];
+  };
+  const [x0, y0] = pt(-120, r), [x1, y1] = pt(120, r);
+  const ticks = [];
+  for (let d = -120; d <= 120; d += 30) {
+    const [a, b] = pt(d, r), [c, e] = pt(d, d === 0 ? r - 14 : r - 8);
+    ticks.push(`<line class="${d === 0 ? 'tick avg' : 'tick'}" x1="${a}" y1="${b}" x2="${c}" y2="${e}"/>`);
+  }
+  return `<svg class="dial" viewBox="0 0 200 135" role="img" aria-label="${esc(`${value.toFixed(1)} km/L against average ${avg.toFixed(1)}`)}" data-angle="${angle}">` +
+    `<path class="arc" d="M${x0},${y0}A${r},${r} 0 1 1 ${x1},${y1}"/>${ticks.join('')}` +
+    `<line class="needle" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r + 18}" style="--angle:${angle}deg"/>` +
+    `<rect class="hub" x="${cx - 4}" y="${cy - 4}" width="8" height="8"/></svg>`;
+}
