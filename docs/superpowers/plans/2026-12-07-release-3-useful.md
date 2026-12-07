@@ -14,6 +14,22 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-07-futuristic-fun-redesign-design.md` (Release 3 section).
 
+## Darkroom amendment (read first)
+
+Release 1 shipped Hallmark **Darkroom, amber** instead of Terminal (the owner rejected green). Wherever this plan says Terminal, use Darkroom:
+- **Tokens:** from `tokens.css`. `--color-rule-2`, `--color-accent-wash` and the `--stretch-*` tokens do **not** exist. Use `--color-rule`, `--color-paper-3` and `--color-accent-deep`.
+- **Type:** `--font-display` (Sofia Sans Extra Condensed: uppercase, weight 200 for figures and heads, 400 for small titles and controls) and `--font-body` (Barlow). No monospace anywhere.
+- **Classes to reuse from `style.css`:**
+  - `.figure`: a hairline display number
+  - `.sheet`: label and value rows under hairlines, in a `<dl>` with `<div><dt><dd>`
+  - `.flag`: an amber block for overdue, over budget and "extra"
+  - `.well` with `.grained`: a panel
+  - `.tank`: 16 `<i>` cells, `.on` lit amber
+  - `.cap`: condensed caps text
+  - `.muted`
+- **Copy:** no `[+]` or `[ ]` glyph text, no `#` comment prefixes, and no arrows (the fonts lack `→`). Write "Kathmandu to Pokhara". Badges: earned ones in ink with their date, locked ones muted, as `.sheet` rows. A gauge is `.tank` cells, not `tankBar()` text.
+- **Theme rules:** radius 0, no shadows or glow. Amber appears only on a control, a lit cell, a needle or `.flag`, never on a section background or a heading.
+
 ## Global Constraints
 
 - **Start point:** a git worktree off `main` after Release 1 has merged. Branch `feat/useful`.

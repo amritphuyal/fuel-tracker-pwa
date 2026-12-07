@@ -47,7 +47,9 @@ These are defaults the owner was told and did not change:
 - The backup includes the new data, and old backups still import.
 - Year in review appears in December and can be opened any time.
 
-## Look: Hallmark, theme Terminal (dealt 1/3, seed `fuel-log-rider-opens-7419·3bd835c5·2026-12-07·r0`)
+> **Amended 2026-12-07 (owner):** the green Terminal look was rejected after the first render. The look is now Hallmark **Darkroom, amber colourway** (deal 3/3, by request): warm print-black ground, fibre-white ink, Sofia Sans Extra Condensed hairline capitals for figures and heads over Barlow for text, radius 0, one amber safelight used only on the primary button, gauge cells, the needle, the current tab and `.flag`. Fonts self-hosted in `fonts/`. Wherever this document says Terminal, mono, glyph or `[|||...]`, read Darkroom: the tank gauge is 16 hairline cells lit amber, badges and records are a collector's sheet (`.sheet` rows), there is no monospace face, and words replace arrows (the font has no `→`).
+
+## Look: Hallmark, theme Terminal (superseded, see note above) (dealt 1/3, seed `fuel-log-rider-opens-7419·3bd835c5·2026-12-07·r0`)
 
 Why Terminal: the app is figures, and Terminal prints figures as an instrument's output. Darkroom needs photographs, which the app has none of. Ribbon is light-first.
 
